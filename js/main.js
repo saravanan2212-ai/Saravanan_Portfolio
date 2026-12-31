@@ -163,7 +163,7 @@
 
   /* ---------- Education & Journey ---------- */
   var miles = [
-    ['2024', 'B.Tech Begins', 'B.Tech Artificial Intelligence and Data Science', 'Started undergraduate engineering in Artificial Intelligence and Data Science at Kings Engineering College, Tamil Nadu, India (2024 – 2028).'],
+    ['2024', 'B.Tech Begins', 'B.Tech Artificial Intelligence and Data Science', 'Started undergraduate engineering in Artificial Intelligence and Data Science at Kings Engineering College (2024 – 2028).'],
     ['Code', 'Core Languages', 'Programming & Problem Solving', 'Strengthened fundamentals across Python, Java, C++, JavaScript, and TypeScript while sharpening analytical problem-solving skills.'],
     ['Web', 'Full Stack', 'Frontend, Backend & Databases', 'Built responsive interfaces with HTML5, CSS3, React.js, Tailwind CSS, and Vite alongside Node.js, Express.js, MySQL, PostgreSQL, and Supabase.'],
     ['Builds', 'Projects', 'Practical Software Solutions', 'Created STAR Enterprises (cylinder billing ERP), CertVault (personal certificate manager), and Mayus Boutique (modern e-commerce platform).'],
@@ -178,41 +178,260 @@
   function mile(i) { $('m-year').textContent = miles[i][0]; $('m-title').textContent = miles[i][2]; $('m-text').textContent = miles[i][3]; nodes.forEach(function (b, k) { b.setAttribute('aria-pressed', k === i); }); }
   mile(0);
 
-  /* ---------- Certificate book (only documents supported by uploaded files) ---------- */
-  var certs = [
-    {
-      type: 'Internship Offer Letter',
+  /* ---------- Certificate book (auto-loaded from assets/certificates/) ---------- */
+  var CERT_DIR = 'assets/certificates/';
+  var CERT_EXT_RE = /\.(png|jpe?g|webp|pdf)$/i;
+  var KNOWN_CERTS = {
+    'full-stack-developer-1.jpeg': {
+      type: 'Certificate of Completion',
+      date: 'Apr 2026',
+      org: 'CodeAlpha',
+      title: 'Full Stack Development Virtual Internship',
+      text: 'Completed the CodeAlpha Virtual Internship Program in Full Stack Development (10 Mar 2026 – 10 Apr 2026, Student ID: CA/DF1/6610).',
+      tags: ['Full Stack Development', 'CodeAlpha', 'Internship']
+    },
+    'full-stack-developer-2.jpeg': {
+      type: 'Certificate of Internship',
+      date: 'Dec 2025',
+      org: 'Codec Technologies Pvt. Ltd.',
+      title: 'Full Stack Developer Intern',
+      text: 'Completed the 1-month AICTE & ICAC approved internship program as Full Stack Developer Intern at Codec Technologies Pvt. Ltd. (30/11/2025 – 30/12/2025).',
+      tags: ['Full Stack', 'Codec Technologies', 'AICTE Approved']
+    },
+    'web-development.jpeg': {
+      type: 'Certificate of Internship',
+      date: 'Dec 2025',
+      org: 'Codec Technologies Pvt. Ltd.',
+      title: 'Web Developer Intern',
+      text: 'Completed the 2-month AICTE & ICAC approved internship program as Web Developer Intern at Codec Technologies Pvt. Ltd. (15/10/2025 – 15/12/2025).',
+      tags: ['Web Development', 'Codec Technologies', 'AICTE Approved']
+    },
+    'bootstrap.jpeg': {
+      type: 'Certificate of Achievement',
+      date: 'Dec 2025',
+      org: 'CCBP 4.0 Academy · NxtWave',
+      title: 'Build Your Own Responsive Website',
+      text: 'Successfully completed the Build Your Own Responsive Website course covering Bootstrap and Flexbox (Issued Dec 24, 2025).',
+      tags: ['Bootstrap', 'Flexbox', 'Responsive Web']
+    },
+    'java-developer.jpeg': {
+      type: 'Certificate of Completion',
+      date: 'Apr 2026',
+      org: 'CodeAlpha',
+      title: 'Java Programming Virtual Internship',
+      text: 'Completed the CodeAlpha Virtual Internship Program in Java Programming (10 Mar 2026 – 10 Apr 2026, Student ID: CA/DF1/32919).',
+      tags: ['Java Programming', 'CodeAlpha', 'Internship']
+    },
+    'certificate-12.png': {
+      type: 'Internship Experience',
       date: 'Jan 2027',
-      org: 'Involtrix Technology',
-      title: 'Full Stack Development Internship',
-      text: 'Selected for the Full Stack Development Internship at Involtrix Technology (1 Jan 2027 – 30 Jan 2027, Student ID: INV-INT-2027-0081).',
-      tags: ['Full Stack Development', 'Involtrix Technology', 'Verified Document'],
-      file: 'assets/certs/involtrix-fullstack-offer.png',
-      kind: 'image'
+      org: 'Codtech IT Solutions Pvt. Ltd.',
+      title: 'Java Programming Internship',
+      text: 'Successfully completed a 4-week Java Programming internship at Codtech IT Solutions Private Limited (18 Dec 2026 – 15 Jan 2027, Intern ID: CIS1138).',
+      tags: ['Java Programming', 'Codtech IT Solutions', '4 Weeks']
+    },
+    'python-developer.jpeg': {
+      type: 'Certificate of Completion',
+      date: 'Nov 2025',
+      org: 'CodeAlpha',
+      title: 'Python Programming Virtual Internship',
+      text: 'Completed the CodeAlpha Virtual Internship Program in Python Programming (1 Oct 2025 – 30 Oct 2025, Student ID: CA/SE1/14033).',
+      tags: ['Python', 'CodeAlpha', 'Internship']
+    },
+    'data-science.jpeg': {
+      type: 'Certificate of Completion',
+      date: 'Dec 2025',
+      org: 'CodeAlpha',
+      title: 'Data Science Virtual Internship',
+      text: 'Completed the CodeAlpha Virtual Internship Program in Data Science (10 Nov 2025 – 10 Dec 2025, Student ID: CA/SE1/4854).',
+      tags: ['Data Science', 'CodeAlpha', 'Internship']
+    },
+    'data-analytics.jpeg': {
+      type: 'Certificate of Completion',
+      date: 'Jan 2026',
+      org: 'CodeAlpha',
+      title: 'Data Analytics Virtual Internship',
+      text: 'Completed the CodeAlpha Virtual Internship Program in Data Analytics (10 Nov 2025 – 10 Dec 2025, Student ID: CA/SE1/4854).',
+      tags: ['Data Analytics', 'CodeAlpha', 'Internship']
+    },
+    'certificate-11.jpeg': {
+      type: 'Certificate of Completion',
+      date: 'Mar 2026',
+      org: 'CDAC, Chennai · FutureSkills PRIME',
+      title: 'Bootcamp on Cloud Computing',
+      text: 'Completed the Bootcamp on Cloud Computing conducted by CDAC, Chennai in association with Kings Engineering College under MeitY FutureSkills PRIME (09–13 Mar 2026).',
+      tags: ['Cloud Computing', 'CDAC', 'FutureSkills PRIME']
+    },
+    'codefest-2026.jpeg': {
+      type: 'Certificate of Participation',
+      date: '2026',
+      org: 'Dept. of CSE, IIT (BHU) Varanasi',
+      title: 'Codefest’26 — Vista Event',
+      text: 'Awarded for participation and performance in the Vista Event of Codefest’26, the annual fest of the Department of Computer Science and Engineering, IIT (BHU) Varanasi.',
+      tags: ['Codefest’26', 'Vista Event', 'IIT (BHU) Varanasi']
+    },
+    'ai-for-education.jpeg': {
+      type: 'Certificate of Participation',
+      date: 'Jan 2026',
+      org: 'Tamizhan Skills',
+      title: 'Ideathon 2026 — AI for Education',
+      text: 'Participated in Ideathon 2026 held on 24 January 2026, organized by Tamizhan Skills, submitting an innovative idea under the domain of AI for Education.',
+      tags: ['Ideathon 2026', 'AI for Education', 'Tamizhan Skills']
+    },
+    'certificate-13.jpeg': {
+      type: 'Certificate of Participation',
+      date: 'Oct 2026',
+      org: 'CERT-In & ISEA · MeitY',
+      title: 'Cyber Hygiene Practices (NCSAM 2026)',
+      text: 'Participated in the online quiz on Cyber Hygiene Practices under National Cybersecurity Awareness Month 2026 (Cert No: ISEA/NCSAM/2026/824503).',
+      tags: ['Cyber Hygiene', 'CERT-In', 'ISEA · MeitY']
     }
-  ];
+  };
+  var KNOWN_ORDER = Object.keys(KNOWN_CERTS);
+  var ACRONYMS = { aws: 'AWS', sql: 'SQL', ai: 'AI', ml: 'ML', ui: 'UI', ux: 'UX', api: 'API', pdf: 'PDF', js: 'JS', ts: 'TS', css: 'CSS', html: 'HTML', it: 'IT', erp: 'ERP', db: 'DB', ci: 'CI', cd: 'CD', iot: 'IoT' };
+
+  function titleFromFilename(name) {
+    var base = name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim();
+    return base.split(' ').map(function (w) {
+      var low = w.toLowerCase();
+      if (ACRONYMS[low]) return ACRONYMS[low];
+      return w.charAt(0).toUpperCase() + w.slice(1).toLowerCase();
+    }).join(' ') || 'Certificate';
+  }
+
+  function buildCertRecord(rawName) {
+    var cleanName = rawName.split('/').pop().split('?')[0].split('#')[0];
+    try { cleanName = decodeURIComponent(cleanName); } catch (err) {}
+    var extMatch = cleanName.match(CERT_EXT_RE);
+    if (!extMatch) return null;
+    var ext = extMatch[1].toLowerCase();
+    var kind = ext === 'pdf' ? 'pdf' : 'image';
+    var meta = KNOWN_CERTS[cleanName.toLowerCase()];
+    var yearMatch = cleanName.match(/\b(20\d{2})\b/);
+    return {
+      filename: cleanName,
+      type: (meta && meta.type) || (kind === 'pdf' ? 'PDF Certificate' : 'Certificate'),
+      date: (meta && meta.date) || (yearMatch ? yearMatch[1] : ext.toUpperCase()),
+      org: (meta && meta.org) || 'Saravanan A · Certificates',
+      title: (meta && meta.title) || titleFromFilename(cleanName),
+      text: (meta && meta.text) || ('Certificate document loaded from assets/certificates/ (' + cleanName + ').'),
+      tags: (meta && meta.tags) || [ext.toUpperCase(), 'Certificate'],
+      file: CERT_DIR + encodeURIComponent(cleanName),
+      kind: kind
+    };
+  }
+
+  function mergeCertFiles(filenames) {
+    var seenFiles = {}, list = [];
+    filenames.forEach(function (name) {
+      if (typeof name !== 'string' || name.indexOf('..') > -1) return;
+      var rec = buildCertRecord(name);
+      if (!rec) return;
+      var key = rec.filename.toLowerCase();
+      if (seenFiles[key]) return;
+      seenFiles[key] = true;
+      list.push(rec);
+    });
+    list.sort(function (a, b) {
+      var ai = KNOWN_ORDER.indexOf(a.filename.toLowerCase());
+      var bi = KNOWN_ORDER.indexOf(b.filename.toLowerCase());
+      if (ai !== -1 && bi !== -1) return ai - bi;
+      if (ai !== -1) return -1;
+      if (bi !== -1) return 1;
+      return a.title.localeCompare(b.title);
+    });
+    return list;
+  }
+
+  var certs = mergeCertFiles(KNOWN_ORDER);
   var pg = 0;
+
+  function parseDirectoryListing(htmlText) {
+    var doc = new DOMParser().parseFromString(htmlText, 'text/html');
+    var links = Array.prototype.slice.call(doc.querySelectorAll('a[href]'));
+    var names = [];
+    links.forEach(function (a) {
+      var href = (a.getAttribute('href') || '').split('?')[0].split('#')[0];
+      if (!href || href.endsWith('/') || href.indexOf('..') > -1) return;
+      var tail = href.split('/').pop();
+      if (CERT_EXT_RE.test(tail)) names.push(tail);
+    });
+    return names;
+  }
+
+  function discoverCertificates() {
+    if (typeof fetch !== 'function' || location.protocol === 'file:') return;
+    fetch(CERT_DIR, { cache: 'no-store' })
+      .then(function (res) {
+        if (!res.ok) throw new Error('no-dir');
+        var ct = (res.headers.get('content-type') || '').toLowerCase();
+        return res.text().then(function (txt) { return { ct: ct, txt: txt }; });
+      })
+      .then(function (payload) {
+        var found = [];
+        if (payload.ct.indexOf('json') > -1) {
+          var arr = JSON.parse(payload.txt);
+          if (Array.isArray(arr)) found = arr;
+        } else {
+          found = parseDirectoryListing(payload.txt);
+        }
+        if (found.length) {
+          certs = mergeCertFiles(found);
+          page(pg);
+          return;
+        }
+        throw new Error('empty-dir');
+      })
+      .catch(function () {
+        fetch(CERT_DIR + 'manifest.json', { cache: 'no-store' })
+          .then(function (res) { return res.ok ? res.json() : null; })
+          .then(function (data) {
+            if (data && Array.isArray(data.files) && data.files.length) {
+              certs = mergeCertFiles(data.files);
+              page(pg);
+            }
+          })
+          .catch(function () {});
+      });
+  }
+
+  function setZoom(zoomed) {
+    var body = $('cm-body'), zBtn = $('cm-zoom');
+    body.classList.toggle('is-zoomed', zoomed);
+    if (zBtn) {
+      zBtn.setAttribute('aria-pressed', zoomed);
+      zBtn.textContent = zoomed ? 'Fit' : 'Zoom';
+    }
+  }
+
   function openModal(cert) {
     $('cm-title').textContent = cert.title + ' · ' + cert.org;
+    if ($('cm-open')) $('cm-open').href = cert.file;
     var body = $('cm-body'); body.textContent = '';
+    setZoom(false);
     if (cert.kind === 'pdf') {
+      if ($('cm-zoom')) $('cm-zoom').hidden = true;
       var frame = document.createElement('iframe');
       frame.src = cert.file;
       frame.title = cert.title;
       body.appendChild(frame);
     } else {
+      if ($('cm-zoom')) $('cm-zoom').hidden = false;
       var im = new Image();
       im.src = cert.file;
       im.alt = cert.title + ' — ' + cert.org;
+      im.onclick = function () { setZoom(!body.classList.contains('is-zoomed')); };
       body.appendChild(im);
     }
     $('cert-modal').hidden = false;
     $('cm-close').focus();
   }
   function closeModal() {
+    setZoom(false);
     $('cert-modal').hidden = true;
     $('cm-body').textContent = '';
   }
+  if ($('cm-zoom')) $('cm-zoom').onclick = function () { setZoom(!$('cm-body').classList.contains('is-zoomed')); };
   $('cm-close').onclick = closeModal;
   $('cert-modal').addEventListener('click', function (e) { if (e.target === $('cert-modal')) closeModal(); });
 
@@ -230,15 +449,19 @@
     $('c-text').textContent = c.text;
     $('c-tags').textContent = '';
     c.tags.forEach(function (t) { $('c-tags').appendChild(make('li', t)); });
-    var docBtn = $('c-doc-btn'), imgEl = $('c-img');
+    var docBtn = $('c-doc-btn'), imgEl = $('c-img'), pdfEl = $('c-pdf-badge'), pdfName = $('c-pdf-name');
     if (c.file) {
       docBtn.hidden = false;
       if (c.kind === 'image') {
         imgEl.hidden = false;
         imgEl.src = c.file;
         imgEl.alt = c.title + ' preview';
+        if (pdfEl) pdfEl.hidden = true;
       } else {
         imgEl.hidden = true;
+        imgEl.removeAttribute('src');
+        if (pdfEl) pdfEl.hidden = false;
+        if (pdfName) pdfName.textContent = c.filename;
       }
       docBtn.onclick = function () { openModal(c); };
     } else {
@@ -256,10 +479,21 @@
     }
   }
   function turn(step) {
-    page(pg + step); var p = all('.page')[step > 0 ? 1 : 0]; p.classList.remove('turn'); void p.offsetWidth; p.classList.add('turn');
+    var next = pg + step;
+    if (next < 0 || next > certs.length) return;
+    page(next);
+    var p = all('.page')[step > 0 ? 1 : 0];
+    if (p) { p.classList.remove('turn'); void p.offsetWidth; p.classList.add('turn'); }
   }
   $('cover').onclick = function () { page(1); ($('c-next').disabled ? $('c-prev') : $('c-next')).focus({ preventScroll: true }); };
-  $('c-prev').onclick = function () { turn(-1); }; $('c-next').onclick = function () { turn(1); }; page(0);
+  $('c-prev').onclick = function () { turn(-1); }; $('c-next').onclick = function () { turn(1); };
+  $('certificates').addEventListener('keydown', function (e) {
+    if (!$('cert-modal').hidden || !pg) return;
+    if (e.key === 'ArrowRight') turn(1);
+    else if (e.key === 'ArrowLeft') turn(-1);
+  });
+  page(0);
+  discoverCertificates();
 
   /* ---------- Contact ---------- */
   var mail = 'saravanananand326@gmail.com';
@@ -285,9 +519,9 @@
     [/involtrix|company|hardware|intern|experience/i, 'Involtrix Technologies is a technology company website & business platform (built with Next.js, React, TypeScript, Tailwind CSS, and MySQL) presenting hardware and software services. Saravanan also holds a verified Full Stack Development Internship Offer from Involtrix Technology (Jan 2027).'],
     [/project|work|built|portfolio/i, 'Featured projects: 1) STAR Enterprises (Cylinder Billing ERP), 2) CertVault (Certificate Manager), 3) Mayus Boutique (E-Commerce Platform), and 4) Involtrix Technologies (Company Website & Business Platform).'],
     [/skill|tech|stack|language|react|python|node|sql|aws/i, 'Core skills: Python, Java, C++, JavaScript, TypeScript; HTML5, CSS3, React.js, Tailwind CSS, Vite; Node.js, Express.js; MySQL, PostgreSQL, Supabase; and Git, GitHub, VS Code, Linux, AWS, and Vercel.'],
-    [/educat|college|kings|degree|study|2024|2028/i, 'Pursuing B.Tech in Artificial Intelligence and Data Science at Kings Engineering College, Tamil Nadu, India (2024 – 2028).'],
-    [/certif|credential|offer/i, 'The interactive Certificate Book displays Saravanan’s uploaded Full Stack Development Internship Offer Letter from Involtrix Technology (Jan 2027), with support for additional certificates as documents are added.'],
-    [/contact|email|mail|hire|reach|linkedin|github|instagram|available|job|role/i, 'Saravanan is looking for Full Stack & Software Development internships. Reach out at saravanananand326@gmail.com or connect via GitHub, LinkedIn, or Instagram (@mr_fearlez_22).'],
+    [/educat|college|kings|degree|study|2024|2028/i, 'Pursuing B.Tech in Artificial Intelligence and Data Science at Kings Engineering College (2024 – 2028).'],
+    [/certif|credential|offer/i, 'The interactive Certificate Book showcases 13 verified certificates (Full Stack, Web, Java, Python, Data Science, Data Analytics, Cloud Computing, Bootstrap, IIT BHU Codefest’26, Ideathon 2026, and Cyber Hygiene) loaded from assets/certificates/ with zoomable previews.'],
+    [/contact|email|mail|hire|reach|linkedin|github|whatsapp|instagram|available|job|role/i, 'Saravanan is looking for Full Stack & Software Development internships. Reach out via WhatsApp (+91 90423 36121), email saravanananand326@gmail.com, or LinkedIn.'],
     [/resume|cv/i, 'You can download or preview Saravanan’s resume PDF from the Hero section or the Contact section.'],
     [/^\s*(hi|hello|hey)\b/i, 'Hello! Ask me about Saravanan’s projects, technical skills, education, Involtrix experience, or contact details.']
   ];
