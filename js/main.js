@@ -22,6 +22,19 @@
     });
   }, { rootMargin: '-45% 0px -54% 0px' });
   all('main > section').forEach(function (s) { seen.observe(s); });
+  var revs = all('.reveal');
+  if (revs.length) {
+    if (still || !('IntersectionObserver' in window)) {
+      revs.forEach(function (el) { el.classList.add('is-in'); });
+    } else {
+      var revObs = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (entry.isIntersecting) { entry.target.classList.add('is-in'); revObs.unobserve(entry.target); }
+        });
+      }, { rootMargin: '0px 0px 40px 0px', threshold: 0.01 });
+      revs.forEach(function (el) { revObs.observe(el); });
+    }
+  }
 
   /* ---------- Typing effect ---------- */
   var roles = ['Aspiring Full Stack Developer', 'React & Node.js Builder', 'Python & SQL Developer', 'B.Tech AI & Data Science'], r = 0, n = roles[0].length, del = true;
@@ -516,7 +529,7 @@
     [/star|cylinder|billing|erp/i, 'STAR Enterprises is a cylinder billing, inventory, and business management ERP system built with Python, Flask, SQLite, and ReportLab for customer management, stock tracking, and PDF invoicing.'],
     [/certvault|vault|backup/i, 'CertVault is a personal certificate management app featuring organized certificate storage, PDF and image management, metadata tracking, and backup/restore functionality.'],
     [/mayus|boutique|ecommerce|shop/i, 'Mayus Boutique is a modern e-commerce platform with product browsing, an online shopping interface, product management, and responsive design.'],
-    [/involtrix|company|hardware|intern|experience/i, 'Involtrix Technologies is a technology company website & business platform (built with Next.js, React, TypeScript, Tailwind CSS, and MySQL) presenting hardware and software services. Saravanan also holds a verified Full Stack Development Internship Offer from Involtrix Technology (Jan 2027).'],
+    [/involtrix|company|hardware|startup|cio|founder|intern|experience/i, 'Saravanan A is Co-Founder & Chief Information Officer (CIO) at Involtrix Technologies (involtrix.com, Chennai, Tamil Nadu, India), a startup delivering Software Development, Web Development, Hardware Projects, Embedded Systems, and Technology Problem Solving.'],
     [/project|work|built|portfolio/i, 'Featured projects: 1) STAR Enterprises (Cylinder Billing ERP), 2) CertVault (Certificate Manager), 3) Mayus Boutique (E-Commerce Platform), and 4) Involtrix Technologies (Company Website & Business Platform).'],
     [/skill|tech|stack|language|react|python|node|sql|aws/i, 'Core skills: Python, Java, C++, JavaScript, TypeScript; HTML5, CSS3, React.js, Tailwind CSS, Vite; Node.js, Express.js; MySQL, PostgreSQL, Supabase; and Git, GitHub, VS Code, Linux, AWS, and Vercel.'],
     [/educat|college|kings|degree|study|2024|2028/i, 'Pursuing B.Tech in Artificial Intelligence and Data Science at Kings Engineering College (2024 – 2028).'],
