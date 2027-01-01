@@ -20,7 +20,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=JetBrains+Mono:wght@400;600&family=Mrs+Saint+Delafield&family=Outfit:wght@300;400;500;600&display=swap">
-<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/style.css?v=20270106">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -228,7 +228,7 @@
 
     <aside class="startup-leader" aria-label="Founder and CIO profile">
       <div class="leader-portrait-frame">
-        <img src="assets/saravanan-cutout.webp" srcset="assets/saravanan-cutout-709.webp 709w, assets/saravanan-cutout.webp 1080w" sizes="(max-width: 900px) 75vw, 340px" width="1080" height="1350" alt="Saravanan A, Co-Founder and Chief Information Officer of Involtrix Technologies" loading="lazy" decoding="async">
+        <img src="assets/saravanan-cio.jpg" width="845" height="1024" alt="Saravanan A, Co-Founder &amp; CIO of Involtrix Technologies" loading="lazy" decoding="async">
       </div>
       <div class="leader-copy">
         <div class="leader-badges">
@@ -454,14 +454,23 @@
 </div>
 
 <div class="ask js-only">
-  <div class="chat card" id="chat" role="dialog" aria-label="Quick answers about Saravanan" hidden>
-    <div class="chat-head"><div><b class="mono">Ask about Saravanan</b><span class="mono">Quick answers</span></div><button type="button" id="chat-x" aria-label="Close">×</button></div>
-    <div class="log" id="log" role="log"></div>
-    <div class="quick mono" id="quick"></div>
-    <form id="ask"><input id="q" aria-label="Your question" placeholder="Ask about projects, skills…" autocomplete="off"><button class="btn solid mono" type="submit">Send</button></form>
+  <div class="chat card" id="chat" role="dialog" aria-label="Saravanan’s Portfolio AI Assistant" hidden>
+    <div class="chat-head">
+      <div class="chat-title">
+        <div class="chat-title-row"><b class="mono">Saravanan’s AI Assistant</b><span class="ai-badge mono" id="chat-status">Ready</span></div>
+        <span class="mono chat-sub">Portfolio &amp; Technical Assistant</span>
+      </div>
+      <div class="chat-acts">
+        <button type="button" id="chat-clear" class="chat-clear mono" aria-label="Start new chat" title="New chat">Reset</button>
+        <button type="button" id="chat-x" class="chat-close" aria-label="Close">×</button>
+      </div>
+    </div>
+    <div class="log" id="log" role="log" aria-live="polite" aria-relevant="additions text"></div>
+    <div class="quick mono" id="quick" aria-label="Suggested questions"></div>
+    <form id="ask" novalidate><input id="q" aria-label="Ask a question" placeholder="Ask about experience, skills, or contact…" maxlength="2000" autocomplete="off"><button class="btn solid mono" id="q-send" type="submit">Send</button></form>
   </div>
-  <button type="button" class="fab" id="fab" aria-label="Ask about Saravanan" aria-expanded="false" aria-controls="chat"><svg class="ring" viewBox="0 0 100 100" aria-hidden="true"><path id="rp" d="M50 50m-39 0a39 39 0 1 1 78 0a39 39 0 1 1-78 0" fill="none"/><text><textPath href="#rp" textLength="238">ASK HERE • ASK HERE • </textPath></text></svg><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-8 8H4l1.600-3A8 8 0 1 1 21 12Z"/></svg></span></button>
+  <button type="button" class="fab" id="fab" aria-label="Open Saravanan’s AI Assistant" aria-expanded="false" aria-controls="chat"><svg class="ring" viewBox="0 0 100 100" aria-hidden="true"><path id="rp" d="M50 50m-39 0a39 39 0 1 1 78 0a39 39 0 1 1-78 0" fill="none"/><text><textPath href="#rp" textLength="238">ASK HERE • ASK HERE • </textPath></text></svg><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-8 8H4l1.600-3A8 8 0 1 1 21 12Z"/></svg></span></button>
 </div>
-<script src="js/main.js" defer></script>
+<script src="js/main.js?v=20270106" defer></script>
 </body>
 </html>

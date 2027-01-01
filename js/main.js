@@ -524,30 +524,356 @@
     location.href = 'mailto:' + mail + '?' + q;
   });
 
-  /* ---------- Quick answers: fixed replies, no AI service ---------- */
-  var answers = [
-    [/star|cylinder|billing|erp/i, 'STAR Enterprises is a cylinder billing, inventory, and business management ERP system built with Python, Flask, SQLite, and ReportLab for customer management, stock tracking, and PDF invoicing.'],
-    [/certvault|vault|backup/i, 'CertVault is a personal certificate management app featuring organized certificate storage, PDF and image management, metadata tracking, and backup/restore functionality.'],
-    [/mayus|boutique|ecommerce|shop/i, 'Mayus Boutique is a modern e-commerce platform with product browsing, an online shopping interface, product management, and responsive design.'],
-    [/involtrix|company|hardware|startup|cio|founder|intern|experience/i, 'Saravanan A is Co-Founder & Chief Information Officer (CIO) at Involtrix Technologies (involtrix.com, Chennai, Tamil Nadu, India), a startup delivering Software Development, Web Development, Hardware Projects, Embedded Systems, and Technology Problem Solving.'],
-    [/project|work|built|portfolio/i, 'Featured projects: 1) STAR Enterprises (Cylinder Billing ERP), 2) CertVault (Certificate Manager), 3) Mayus Boutique (E-Commerce Platform), and 4) Involtrix Technologies (Company Website & Business Platform).'],
-    [/skill|tech|stack|language|react|python|node|sql|aws/i, 'Core skills: Python, Java, C++, JavaScript, TypeScript; HTML5, CSS3, React.js, Tailwind CSS, Vite; Node.js, Express.js; MySQL, PostgreSQL, Supabase; and Git, GitHub, VS Code, Linux, AWS, and Vercel.'],
-    [/educat|college|kings|degree|study|2024|2028/i, 'Pursuing B.Tech in Artificial Intelligence and Data Science at Kings Engineering College (2024 – 2028).'],
-    [/certif|credential|offer/i, 'The interactive Certificate Book showcases 13 verified certificates (Full Stack, Web, Java, Python, Data Science, Data Analytics, Cloud Computing, Bootstrap, IIT BHU Codefest’26, Ideathon 2026, and Cyber Hygiene) loaded from assets/certificates/ with zoomable previews.'],
-    [/contact|email|mail|hire|reach|linkedin|github|whatsapp|instagram|available|job|role/i, 'Saravanan is looking for Full Stack & Software Development internships. Reach out via WhatsApp (+91 90423 36121), email saravanananand326@gmail.com, or LinkedIn.'],
-    [/resume|cv/i, 'You can download or preview Saravanan’s resume PDF from the Hero section or the Contact section.'],
-    [/^\s*(hi|hello|hey)\b/i, 'Hello! Ask me about Saravanan’s projects, technical skills, education, Involtrix experience, or contact details.']
+
+  /* ---------- Portfolio AI Assistant (Streaming LLM Backend) ---------- */
+  var CHAT_STORAGE_KEY = 'saravanan_ai_chat_v2';
+  var WELCOME_MSG = 'Hello! I am Saravanan A.’s portfolio AI assistant. Feel free to ask about his education, technical skills, professional experience, services, Involtrix Technologies, or contact details.';
+  var STARTERS = [
+    'Who is Saravanan?',
+    'What are his technical skills?',
+    'Tell me about his professional experience.',
+    'What is his role at Involtrix Technologies?',
+    'What services does he offer?',
+    'How can I contact him?'
   ];
-  function add(t, me) { $('log').appendChild(make('p', t, me ? 'me' : '')); $('log').scrollTop = 1e6; }
-  function ask(t) {
-    var hit = answers.filter(function (a) { return a[0].test(t); })[0]; add(t, true);
-    add(hit ? hit[1] : 'Try asking about STAR Enterprises, CertVault, Mayus Boutique, Involtrix Technologies, skills, education, or contact — or email saravanananand326@gmail.com.');
+
+  var chatLog = $('log'), quickBox = $('quick'), chatStatus = $('chat-status'), sendBtn = $('q-send');
+  var activeController = null, isStreaming = false, workingApiUrl = null;
+  var chatState = loadChatState();
+
+  function loadChatState() {
+    try {
+      var raw = sessionStorage.getItem(CHAT_STORAGE_KEY);
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.messages)) {
+          return {
+            messages: parsed.messages.slice(-16),
+            interactionId: typeof parsed.interactionId === 'string' ? parsed.interactionId : null
+          };
+        }
+      }
+    } catch (err) {}
+    return { messages: [], interactionId: null };
   }
-  function chat(open) { $('chat').hidden = !open; $('fab').setAttribute('aria-expanded', open); (open ? $('q') : $('fab')).focus(); }
-  add('Hi! Ask me about Saravanan’s projects, skills, education, or contact details.');
-  ['What are your top skills?', 'Tell me about STAR Enterprises', 'What is your education?', 'How can I contact you?'].forEach(function (t) { var b = make('button', t); b.type = 'button'; b.onclick = function () { ask(t); }; $('quick').appendChild(b); });
-  $('fab').onclick = function () { chat($('chat').hidden); }; $('chat-x').onclick = function () { chat(false); };
-  $('ask').addEventListener('submit', function (e) { e.preventDefault(); var t = $('q').value.trim(); if (t) { ask(t); $('q').value = ''; } });
+
+  function saveChatState() {
+    try {
+      sessionStorage.setItem(CHAT_STORAGE_KEY, JSON.stringify({
+        messages: chatState.messages.slice(-16),
+        interactionId: chatState.interactionId || null
+      }));
+    } catch (err) {}
+  }
+
+  function safeUrl(raw) {
+    var clean = raw.replace(/[),.;!?]+$/, '');
+    if (/^mailto:[^\s@]+@[^\s@]+\.[^\s@]+$/i.test(clean)) return clean;
+    if (/^tel:\+?[\d\s()-]{6,}$/i.test(clean)) return clean;
+    if (/^https?:\/\/[^\s]+$/i.test(clean)) return clean;
+    return null;
+  }
+
+  function appendInlineNodes(parent, line) {
+    var tokenRe = /(\[([^\]]+)\]\(([^)\s]+)\)|`([^`]+)`|\*\*([^*]+)\*\*|(https?:\/\/[^\s<>"']+|mailto:[^\s<>"']+|tel:\+?[\d()-]+)|([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}))/g;
+    var cursor = 0, m;
+    while ((m = tokenRe.exec(line)) !== null) {
+      if (m.index > cursor) parent.appendChild(document.createTextNode(line.slice(cursor, m.index)));
+      if (m[2] && m[3]) {
+        var href = safeUrl(m[3]);
+        if (href) {
+          var a = make('a', m[2]);
+          a.href = href;
+          if (/^https?:/i.test(href)) { a.target = '_blank'; a.rel = 'noopener noreferrer'; }
+          parent.appendChild(a);
+        } else {
+          parent.appendChild(document.createTextNode(m[0]));
+        }
+      } else if (m[4]) {
+        parent.appendChild(make('code', m[4]));
+      } else if (m[5]) {
+        parent.appendChild(make('strong', m[5]));
+      } else if (m[6]) {
+        var urlHref = safeUrl(m[6]);
+        if (urlHref) {
+          var trailing = m[6].slice(urlHref.length);
+          var link = make('a', urlHref.replace(/^mailto:/i, ''));
+          link.href = urlHref;
+          if (/^https?:/i.test(urlHref)) { link.target = '_blank'; link.rel = 'noopener noreferrer'; }
+          parent.appendChild(link);
+          if (trailing) parent.appendChild(document.createTextNode(trailing));
+        } else {
+          parent.appendChild(document.createTextNode(m[0]));
+        }
+      } else if (m[7]) {
+        var mailLink = make('a', m[7]);
+        mailLink.href = 'mailto:' + m[7];
+        parent.appendChild(mailLink);
+      }
+      cursor = m.index + m[0].length;
+    }
+    if (cursor < line.length) parent.appendChild(document.createTextNode(line.slice(cursor)));
+  }
+
+  function renderMarkdown(container, text) {
+    container.textContent = '';
+    var lines = String(text || '').replace(/\r/g, '').split('\n');
+    var listEl = null, paraEl = null;
+
+    function flushPara() { paraEl = null; }
+    function flushList() { listEl = null; }
+
+    lines.forEach(function (rawLine) {
+      var trimmed = rawLine.trim();
+      if (!trimmed) { flushPara(); flushList(); return; }
+      var bullet = trimmed.match(/^(?:[-*•]|\d+\.)\s+(.*)$/);
+      if (bullet) {
+        flushPara();
+        if (!listEl) { listEl = document.createElement('ul'); container.appendChild(listEl); }
+        var li = document.createElement('li');
+        appendInlineNodes(li, bullet[1]);
+        listEl.appendChild(li);
+        return;
+      }
+      flushList();
+      var heading = trimmed.match(/^#{1,4}\s+(.*)$/);
+      var content = heading ? '**' + heading[1] + '**' : trimmed;
+      if (!paraEl) {
+        paraEl = document.createElement('p');
+        container.appendChild(paraEl);
+      } else {
+        paraEl.appendChild(document.createElement('br'));
+      }
+      appendInlineNodes(paraEl, content);
+    });
+  }
+
+  function createBubble(role, text, opts) {
+    opts = opts || {};
+    var wrap = make('div', '', 'msg ' + (role === 'user' ? 'me' : 'bot') + (opts.error ? ' is-error' : ''));
+    wrap.appendChild(make('span', role === 'user' ? 'YOU' : 'AI ASSISTANT', 'msg-meta mono'));
+    var body = make('div', '', 'msg-body');
+    if (opts.typing) {
+      var statusNote = make('span', 'Thinking…', 'typing');
+      statusNote.setAttribute('aria-label', 'Generating response');
+      body.appendChild(statusNote);
+    } else if (role === 'user') {
+      body.textContent = text;
+    } else {
+      renderMarkdown(body, text);
+    }
+    wrap.appendChild(body);
+    chatLog.appendChild(wrap);
+    chatLog.scrollTop = chatLog.scrollHeight;
+    return { wrap: wrap, body: body };
+  }
+
+  function setStatus(label, busy) {
+    isStreaming = Boolean(busy);
+    if (chatStatus) chatStatus.textContent = label;
+    if (sendBtn) sendBtn.textContent = busy ? 'Stop' : 'Send';
+  }
+
+  function renderHistory() {
+    chatLog.textContent = '';
+    createBubble('assistant', WELCOME_MSG);
+    chatState.messages.forEach(function (m) {
+      createBubble(m.role, m.content);
+    });
+    if (quickBox) quickBox.hidden = chatState.messages.length > 0;
+  }
+
+  function candidateEndpoints() {
+    if (workingApiUrl) return [workingApiUrl];
+    var list = ['/api/chat'];
+    var h = location.hostname;
+    if ((h === '127.0.0.1' || h === 'localhost') && location.port && location.port !== '3000') {
+      list.push('http://127.0.0.1:3000/api/chat');
+    }
+    return list;
+  }
+
+  async function postToChatEndpoint(payload, signal) {
+    var urls = candidateEndpoints();
+    var lastErr = null;
+    for (var i = 0; i < urls.length; i++) {
+      try {
+        var res = await fetch(urls[i], {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+          signal: signal
+        });
+        if ((res.status === 404 || res.status === 405 || res.status === 501) && i + 1 < urls.length) {
+          continue;
+        }
+        workingApiUrl = urls[i];
+        return res;
+      } catch (err) {
+        lastErr = err;
+        if (err && err.name === 'AbortError') throw err;
+      }
+    }
+    throw lastErr || new Error('Unable to reach the AI backend server.');
+  }
+
+  async function sendQuestion(questionText, isRetry) {
+    var text = String(questionText || '').trim();
+    if (!text || isStreaming) return;
+
+    if (!isRetry) {
+      chatState.messages.push({ role: 'user', content: text });
+      saveChatState();
+      createBubble('user', text);
+    }
+    if (quickBox) quickBox.hidden = true;
+
+    var botBubble = createBubble('assistant', '', { typing: true });
+    activeController = new AbortController();
+    setStatus('Thinking…', true);
+
+    var accumulated = '';
+    var completedNormally = false;
+
+    try {
+      var res = await postToChatEndpoint({
+        messages: chatState.messages.slice(-16),
+        interactionId: chatState.interactionId
+      }, activeController.signal);
+
+      if (!res.ok) {
+        var errPayload = null;
+        try { errPayload = await res.json(); } catch (e) {}
+        var msg = (errPayload && errPayload.error) || ('Request failed (' + res.status + ').');
+        throw new Error(msg);
+      }
+
+      var contentType = (res.headers.get('content-type') || '').toLowerCase();
+      if (!res.body || contentType.indexOf('text/event-stream') === -1) {
+        var json = await res.json();
+        accumulated = (json && (json.reply || json.text)) || '';
+        renderMarkdown(botBubble.body, accumulated, false);
+        completedNormally = Boolean(accumulated);
+      } else {
+        var reader = res.body.getReader();
+        var decoder = new TextDecoder();
+        var sseBuffer = '';
+        var currentEvent = 'message';
+
+        setStatus('Responding…', true);
+        while (true) {
+          var part = await reader.read();
+          if (part.done) break;
+          sseBuffer += decoder.decode(part.value, { stream: true });
+          var lines = sseBuffer.split('\n');
+          sseBuffer = lines.pop() || '';
+          for (var j = 0; j < lines.length; j++) {
+            var line = lines[j].replace(/\r$/, '');
+            if (!line) { currentEvent = 'message'; continue; }
+            if (line.indexOf('event:') === 0) {
+              currentEvent = line.slice(6).trim();
+            } else if (line.indexOf('data:') === 0) {
+              var rawData = line.slice(5).trim();
+              if (!rawData) continue;
+              var parsed;
+              try { parsed = JSON.parse(rawData); } catch (e) { continue; }
+              if (currentEvent === 'delta' && parsed.text) {
+                accumulated += parsed.text;
+                renderMarkdown(botBubble.body, accumulated, true);
+                chatLog.scrollTop = chatLog.scrollHeight;
+              } else if (currentEvent === 'done') {
+                completedNormally = true;
+                if (parsed.interactionId) chatState.interactionId = parsed.interactionId;
+              } else if (currentEvent === 'error') {
+                throw new Error(parsed.error || 'AI service returned an error.');
+              }
+            }
+          }
+        }
+        if (accumulated) {
+          renderMarkdown(botBubble.body, accumulated, false);
+          completedNormally = true;
+        }
+      }
+
+      if (!accumulated) {
+        throw new Error('The AI assistant returned an empty response. Please try again.');
+      }
+
+      if (completedNormally) {
+        chatState.messages.push({ role: 'assistant', content: accumulated });
+        saveChatState();
+      }
+      setStatus('Ready', false);
+    } catch (err) {
+      if (err && err.name === 'AbortError') {
+        if (accumulated) {
+          renderMarkdown(botBubble.body, accumulated);
+          chatState.messages.push({ role: 'assistant', content: accumulated });
+          saveChatState();
+        } else {
+          botBubble.wrap.remove();
+        }
+        setStatus('Ready', false);
+        return;
+      }
+      botBubble.wrap.classList.add('is-error');
+      var errText = (err && err.message) || 'Unable to connect to the AI assistant server. Start the backend server (`npm start`) and try again.';
+      renderMarkdown(botBubble.body, errText);
+      var retryBtn = make('button', 'Retry last question', 'retry-btn mono');
+      retryBtn.type = 'button';
+      retryBtn.onclick = function () {
+        botBubble.wrap.remove();
+        sendQuestion(text, true);
+      };
+      botBubble.wrap.appendChild(retryBtn);
+      chatLog.scrollTop = chatLog.scrollHeight;
+      setStatus('Unavailable', false);
+    } finally {
+      activeController = null;
+      chatLog.scrollTop = chatLog.scrollHeight;
+    }
+  }
+
+  function chat(open) {
+    $('chat').hidden = !open;
+    $('fab').setAttribute('aria-expanded', open);
+    (open ? $('q') : $('fab')).focus();
+    if (open) chatLog.scrollTop = chatLog.scrollHeight;
+  }
+
+  renderHistory();
+  STARTERS.forEach(function (t) {
+    var b = make('button', t);
+    b.type = 'button';
+    b.onclick = function () { sendQuestion(t, false); };
+    quickBox.appendChild(b);
+  });
+
+  if ($('chat-clear')) {
+    $('chat-clear').onclick = function () {
+      if (activeController) activeController.abort();
+      chatState = { messages: [], interactionId: null };
+      saveChatState();
+      setStatus('Ready', false);
+      renderHistory();
+      $('q').focus();
+    };
+  }
+  $('fab').onclick = function () { chat($('chat').hidden); };
+  $('chat-x').onclick = function () { chat(false); };
+  $('ask').addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (isStreaming && activeController) {
+      activeController.abort();
+      return;
+    }
+    var t = $('q').value.trim();
+    if (t) {
+      $('q').value = '';
+      sendQuestion(t, false);
+    }
+  });
   document.addEventListener('keydown', function (e) {
     if (e.key !== 'Escape') return;
     if (!$('cert-modal').hidden) closeModal();

@@ -2,9 +2,15 @@
   "name": "saravanan-portfolio",
   "version": "1.0.0",
   "private": true,
+  "type": "module",
   "description": "Personal portfolio website for Saravanan A",
   "scripts": {
+    "start": "node server.mjs",
+    "dev": "node --watch server.mjs",
     "sync:certs": "node scripts/sync-certificates.mjs",
     "build": "node scripts/sync-certificates.mjs"
+  },
+  "dependencies": {
+    "@google/genai": "^3.12.0"
   }
 }
